@@ -9,6 +9,7 @@
     <string name="login_button">로그인</string>
 
     <string name="nav_memos">메모</string>
+    <string name="press_back_again_to_exit">종료하려면 뒤로 버튼을 한 번 더 누르세요</string>
     <string name="nav_explore">둘러보기</string>
     <string name="nav_attachments">첨부 파일</string>
     <string name="nav_profile">프로필</string>

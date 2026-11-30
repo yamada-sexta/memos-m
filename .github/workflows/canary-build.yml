@@ -2,19 +2,20 @@ name: Canary Build CI
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
     paths-ignore:
       - "**.md"
       - "LICENSE"
       - ".gitignore"
       - ".editorconfig"
-      # Ignore Android Test folder anywhere in the project
       - "**/androidTest/**"
       - "app/src/test/**"
-      # Ignore ALL GitHub workflow files
+      - "app/src/sharedTest/**"
       - ".github/workflows/**"
-      # ...BUT allow this specific file to trigger a build
       - "!.github/workflows/canary-build.yml"
+
+concurrency:
+  group: publish-canary
 
 jobs:
   build:
@@ -23,87 +24,57 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/android-build
 
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          java-version: "21"
-          distribution: "temurin"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-37.1
-
-      # - name: Install NDK
-      #   run: sdkmanager --install "ndk;25.1.8937393"
-
-      - name: Cache Android SDK
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.android
-            $ANDROID_HOME
-          key: android-sdk-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: wrapper
-          cache-read-only: false
-          cache-encryption-key: ${{ secrets.GRADLE_CACHE_KEY }}
-
-      - name: Get current timestamp
-        id: timestamp
-        run: echo "date=$(date +'%Y%m%d_%H%M%S')" >> $GITHUB_OUTPUT
-
-      - name: Decode Keystore
-        run: |
-          echo "${{ secrets.KEYSTORE }}" | base64 --decode > app/release.keystore
-
-      - name: Build Canary APK
-        run: ./gradlew assembleCanary
+      - name: Build signed canary APKs
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/app/release.keystore
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-
-      - name: Prepare APK for Upload
         run: |
-          APK_FILE=$(find app/build/outputs/apk/canary -name "*.apk" ! -name "*-unsigned.apk" | head -n 1)
-          if [ -z "$APK_FILE" ]; then echo "No signed APK found!"; exit 1; fi
-          cp "$APK_FILE" "memos-latest.apk"
-          echo "APK_PATH=memos-latest.apk" >> $GITHUB_ENV
+          printf '%s' "$KEYSTORE" | base64 --decode > "$KEYSTORE_PATH"
+          ./gradlew :app:assembleCanary -PabiSplits=true
 
-      # -------------------------------
-      # FORCE-UPDATE TAG
-      # -------------------------------
-      - name: Update latest tag
-        run: |
-          git tag -f latest
-          git push origin latest --force
+      - name: Verify and stage APKs
+        run: python3 .github/actions/android-build/package-apks.py canary memos-latest
 
-      # -------------------------------
-      # CREATE / UPDATE RELEASE
-      # -------------------------------
-      - name: Create/Update Release
+      - name: Retain canary mapping by commit
+        uses: actions/upload-artifact@v7
+        with:
+          name: canary-mapping-${{ github.sha }}
+          path: release-assets/memos-latest-mapping.txt.gz
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Update rolling tag
+        run: git push origin "HEAD:refs/tags/latest" --force
+
+      - name: Publish canary
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Latest Build"
+          name: Latest Build
           body: |
-            **Auto Build – Every Commit (Canary)**
             Commit: ${{ github.sha }}
-            Date: ${{ steps.timestamp.outputs.date }}
 
-            This release is automatically updated on every push to main with the Canary build.
-          files: ${{ env.APK_PATH }}
+            Download the APK for your device ABI, or choose the universal APK if you are unsure.
+            Use the included R8 mapping to retrace crashes from this build. It is also retained
+            for 90 days in the workflow artifact `canary-mapping-${{ github.sha }}`.
+          files: release-assets/*
+          fail_on_unmatched_files: true
           prerelease: true
           make_latest: true
+
+      - name: Remove the legacy canary APK
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=$(gh release view latest --json assets --jq '.assets[].name')
+          if grep -Fxq 'memos-latest.apk' <<< "$assets"; then
+            gh release delete-asset latest memos-latest.apk --yes
+          fi

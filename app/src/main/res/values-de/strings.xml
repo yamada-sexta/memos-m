@@ -9,6 +9,7 @@
     <string name="login_button">Anmelden</string>
 
     <string name="nav_memos">Memos</string>
+    <string name="press_back_again_to_exit">Zum Beenden erneut Zurück drücken</string>
     <string name="nav_explore">Entdecken</string>
     <string name="nav_attachments">Anhänge</string>
     <string name="nav_profile">Profil</string>

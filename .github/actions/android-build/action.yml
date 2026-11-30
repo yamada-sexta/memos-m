@@ -1,0 +1,15 @@
+name: Set up Android build
+description: Install the JDK and Android SDK and configure Gradle
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        java-version: "21"
+        distribution: temurin
+
+    - uses: android-actions/setup-android@v3
+      with:
+        packages: platform-tools platforms;android-37.1
+
+    - uses: gradle/actions/setup-gradle@v5

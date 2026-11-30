@@ -9,6 +9,7 @@
     <string name="login_button">ログイン</string>
 
     <string name="nav_memos">メモ</string>
+    <string name="press_back_again_to_exit">終了するにはもう一度戻るボタンを押してください</string>
     <string name="nav_explore">共有メモ</string>
     <string name="nav_attachments">添付ファイル</string>
     <string name="nav_profile">プロフィール</string>
