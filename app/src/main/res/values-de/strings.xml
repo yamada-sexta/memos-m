@@ -35,6 +35,12 @@
     <string name="profile_app_settings">App-Einstellungen</string>
     <string name="profile_app_settings_page_size">Seitengröße</string>
     <string name="profile_app_settings_page_size_hint">Einträge pro Seite</string>
+    <string name="memo_edit_gesture">Bearbeitungsgeste</string>
+    <string name="memo_edit_gesture_none">Keine</string>
+    <string name="memo_edit_gesture_single_tap">Einmal tippen</string>
+    <string name="memo_edit_gesture_double_tap">Doppelt tippen</string>
+    <string name="memo_edit_gesture_long_press">Gedrückt halten</string>
+    <string name="memo_edit_gesture_save_error">Bearbeitungsgeste konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="profile_app_settings_link_previews">Link-Vorschauen</string>
     <string name="profile_app_settings_link_previews_description">Vorschaukarten für alleinstehende Webseitenlinks anzeigen</string>
     <string name="profile_app_settings_header_scale">Überschriftengröße</string>
@@ -89,6 +95,7 @@
     <string name="profile_shortcuts_help">Hilfe zur Filtersyntax</string>
 
     <string name="memo_action_edit">Bearbeiten</string>
+    <string name="memo_action_open_details">Memodetails öffnen</string>
     <string name="memo_action_archive">Archivieren</string>
     <string name="memo_action_unarchive">Dearchivieren</string>
     <string name="memo_action_pin">Anheften</string>

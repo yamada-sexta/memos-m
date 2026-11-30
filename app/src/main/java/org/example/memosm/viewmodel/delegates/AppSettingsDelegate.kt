@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.example.memosm.data.DataStoreManager
+import org.example.memosm.model.MemoEditGesture
 import org.example.memosm.viewmodel.MemosUiState
 
 interface AppSettingsDelegate {
@@ -14,6 +15,8 @@ interface AppSettingsDelegate {
     fun updateHeaderScale(scale: Float)
     fun loadLinkPreviewEnabled()
     fun updateLinkPreviewEnabled(enabled: Boolean)
+    fun loadMemoEditGesture()
+    suspend fun updateMemoEditGesture(gesture: MemoEditGesture)
 
     // Offline / pre-download settings
     fun loadOfflineSettings()
@@ -61,6 +64,18 @@ class AppSettingsDelegateImpl(
     override fun updateLinkPreviewEnabled(enabled: Boolean) {
         uiState.update { it.copy(appSettings = it.appSettings.copy(linkPreviewEnabled = enabled)) }
         scope.launch { dataStoreManager.saveLinkPreviewEnabled(enabled) }
+    }
+
+    override fun loadMemoEditGesture() {
+        scope.launch {
+            dataStoreManager.memoEditGesture.collect { gesture ->
+                uiState.update { it.copy(appSettings = it.appSettings.copy(memoEditGesture = gesture)) }
+            }
+        }
+    }
+
+    override suspend fun updateMemoEditGesture(gesture: MemoEditGesture) {
+        dataStoreManager.saveMemoEditGesture(gesture)
     }
 
     override fun updatePageSize(size: Int) {

@@ -99,6 +99,7 @@ import org.example.memosm.api.MemoOrderBy
 import org.example.memosm.api.MemoSearchFilter
 import org.example.memosm.model.Memo
 import org.example.memosm.model.Visibility
+import org.example.memosm.model.isOwnedBy
 import org.example.memosm.ui.component.item.MemoItem
 import org.example.memosm.ui.nav.SettingsSection
 import org.example.memosm.ui.profile.SettingsActivity
@@ -444,6 +445,7 @@ private fun SearchResultContent(
     filterActionLabel: String? = null,
     onApplyFilters: () -> Unit = {},
 ) {
+    val onEditMemo = LocalMemoEditor.current
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -829,7 +831,7 @@ private fun SearchResultContent(
             }) { index, memo ->
                 if (pages != null && index < pages.itemCount) pages[index]
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
-                    val isOwner = memo.creator == uiState.session.currUser?.name
+                    val isOwner = memo.isOwnedBy(uiState.session.currUser?.name)
                     MemoItem(
                         memo = memo,
                         user = uiState.users[memo.creator],
@@ -839,6 +841,12 @@ private fun SearchResultContent(
                         onClick = {
                             onMemoClick(memo)
                         },
+                        onEdit = if (isOwner && !memo.name.isNullOrBlank()) {
+                            { onEditMemo(memo) }
+                        } else {
+                            null
+                        },
+                        editGesture = uiState.appSettings.memoEditGesture,
                         headerScale = uiState.appSettings.headerScale,
                         onContentUpdate =
                             if (isOwner) {

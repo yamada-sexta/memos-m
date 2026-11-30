@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -36,17 +37,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.example.memosm.R
+import org.example.memosm.model.MemoEditGesture
+import org.example.memosm.viewmodel.AppSettings
 
 enum class AppSettingsCategory { GENERAL, APPEARANCE, LINK_PREVIEWS, NETWORK }
 
 @Composable
 fun AppSettingsCard(
-    pageSize: Int,
+    settings: AppSettings,
     onPageSizeChange: (Int) -> Unit,
-    headerScale: Float,
     onHeaderScaleChange: (Float) -> Unit,
-    linkPreviewEnabled: Boolean,
     onLinkPreviewEnabledChange: (Boolean) -> Unit,
+    onMemoEditGestureChange: suspend (MemoEditGesture) -> Unit,
     category: AppSettingsCategory
 ) {
     var showPageSizeDialog by rememberSaveable { mutableStateOf(false) }
@@ -58,7 +60,7 @@ fun AppSettingsCard(
             SettingToggleRow(
                 label = stringResource(R.string.profile_app_settings_link_previews),
                 description = stringResource(R.string.profile_app_settings_link_previews_description),
-                checked = linkPreviewEnabled,
+                checked = settings.linkPreviewEnabled,
                 onCheckedChange = onLinkPreviewEnabledChange
             )
 
@@ -83,20 +85,12 @@ fun AppSettingsCard(
             }
 
         if (category == AppSettingsCategory.GENERAL) {
-            ListItem(
-                content = { Text(stringResource(R.string.profile_app_settings_page_size)) },
-                supportingContent = {
-                    Text(
-                        text = pageSize.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                trailingContent = { Icon(Icons.Outlined.ChevronRight, contentDescription = null) },
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { showPageSizeDialog = true },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            MemoEditGesturePreference(settings.memoEditGesture, onMemoEditGestureChange)
+            SettingsNavigationRow(
+                title = stringResource(R.string.profile_app_settings_page_size),
+                summary = settings.pageSize.toString(),
+                onClick = { showPageSizeDialog = true },
             )
-
         }
 
         if (category == AppSettingsCategory.APPEARANCE) {
@@ -108,13 +102,13 @@ fun AppSettingsCard(
                         Text(
                             text = String.format(
                                 stringResource(R.string.profile_app_settings_header_scale_format),
-                                headerScale
+                                settings.headerScale
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val sliderState = remember { SliderState(value = headerScale, steps = 14, trackRange = 0.5f..2.0f) }
-                        LaunchedEffect(headerScale) { sliderState.value = headerScale }
+                        val sliderState = remember { SliderState(value = settings.headerScale, steps = 14, trackRange = 0.5f..2.0f) }
+                        LaunchedEffect(settings.headerScale) { sliderState.value = settings.headerScale }
                         Slider(state = sliderState, onValueChange = onHeaderScaleChange)
                     }
                 },
@@ -124,7 +118,7 @@ fun AppSettingsCard(
     }
 
     if (showPageSizeDialog) {
-        var textValue by rememberSaveable { mutableStateOf(pageSize.toString()) }
+        var textValue by rememberSaveable { mutableStateOf(settings.pageSize.toString()) }
         var isError by rememberSaveable { mutableStateOf(false) }
 
         AlertDialog(
@@ -167,3 +161,42 @@ fun AppSettingsCard(
         )
     }
 }
+
+@Composable
+private fun MemoEditGesturePreference(
+    current: MemoEditGesture,
+    onSave: suspend (MemoEditGesture) -> Unit,
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.memo_edit_gesture)
+    SettingsNavigationRow(
+        title = title,
+        summary = stringResource(current.labelRes),
+        onClick = { showDialog = true },
+    )
+    if (showDialog) {
+        var selected by rememberSaveable { mutableStateOf(current) }
+        SettingsPreferenceDialog(
+            title = title,
+            saveError = stringResource(R.string.memo_edit_gesture_save_error),
+            onDismiss = { showDialog = false },
+            onSave = { onSave(selected) },
+        ) {
+            Column(Modifier.selectableGroup()) {
+                MemoEditGesture.entries.forEach { gesture ->
+                    SettingsChoiceRow(selected = selected == gesture, onClick = { selected = gesture }) {
+                        Text(stringResource(gesture.labelRes))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val MemoEditGesture.labelRes: Int
+    get() = when (this) {
+        MemoEditGesture.NONE -> R.string.memo_edit_gesture_none
+        MemoEditGesture.SINGLE_TAP -> R.string.memo_edit_gesture_single_tap
+        MemoEditGesture.DOUBLE_TAP -> R.string.memo_edit_gesture_double_tap
+        MemoEditGesture.LONG_PRESS -> R.string.memo_edit_gesture_long_press
+    }

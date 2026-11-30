@@ -10,6 +10,7 @@ import org.example.memosm.model.Attachment
 import org.example.memosm.model.InstanceProfile
 import org.example.memosm.model.InstanceSetting
 import org.example.memosm.model.Memo
+import org.example.memosm.model.MemoEditGesture
 import org.example.memosm.model.Shortcut
 import org.example.memosm.model.User
 import org.example.memosm.model.UserGeneralSetting
@@ -67,6 +68,7 @@ data class AppSettings(
     val linkPreviewEnabled: Boolean = true,
     val pageSize: Int = 10,
     val headerScale: Float = 1.0f,
+    val memoEditGesture: MemoEditGesture = MemoEditGesture.NONE,
     // --- Offline / pre-download settings ---
     val preDownloadText: Boolean = true,
     val preDownloadAttachments: Boolean = true,

@@ -235,14 +235,11 @@ private fun LazyListScope.settingsItem(content: @Composable () -> Unit) {
 private fun AppPreferenceRows(viewModel: MemosViewModel, category: AppSettingsCategory) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AppSettingsCard(
-        pageSize = uiState.appSettings.pageSize,
-        onPageSizeChange = { viewModel.appSettingsDelegate.updatePageSize(it) },
-        headerScale = uiState.appSettings.headerScale,
-        linkPreviewEnabled = uiState.appSettings.linkPreviewEnabled,
+        settings = uiState.appSettings,
+        onPageSizeChange = viewModel.appSettingsDelegate::updatePageSize,
         onLinkPreviewEnabledChange = viewModel.appSettingsDelegate::updateLinkPreviewEnabled,
-        onHeaderScaleChange = {
-            viewModel.appSettingsDelegate.updateHeaderScale(it)
-        },
+        onHeaderScaleChange = viewModel.appSettingsDelegate::updateHeaderScale,
+        onMemoEditGestureChange = viewModel.appSettingsDelegate::updateMemoEditGesture,
         category = category
     )
 }
