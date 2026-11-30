@@ -23,7 +23,7 @@ def package(variant, prefix):
         if not filters:
             abi = "universal"
         elif len(filters) == 1 and filters[0]["filterType"] == "ABI":
-            abi = filters[0]["identifier"]
+            abi = filters[0]["value"]
         else:
             raise ValueError(f"Unexpected APK filters: {filters}")
 
