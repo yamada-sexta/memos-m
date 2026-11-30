@@ -35,6 +35,12 @@
     <string name="profile_app_settings">应用设置</string>
     <string name="profile_app_settings_page_size">分页大小</string>
     <string name="profile_app_settings_page_size_hint">每页项目数</string>
+    <string name="memo_edit_gesture">编辑手势</string>
+    <string name="memo_edit_gesture_none">无</string>
+    <string name="memo_edit_gesture_single_tap">单击</string>
+    <string name="memo_edit_gesture_double_tap">双击</string>
+    <string name="memo_edit_gesture_long_press">长按</string>
+    <string name="memo_edit_gesture_save_error">无法保存编辑手势，请重试。</string>
     <string name="profile_app_settings_link_previews">链接预览</string>
     <string name="profile_app_settings_link_previews_description">为独立的网页链接显示预览卡片</string>
     <string name="profile_app_settings_header_scale">标题大小</string>
@@ -89,6 +95,7 @@
     <string name="profile_shortcuts_help">过滤器语法帮助</string>
 
     <string name="memo_action_edit">编辑</string>
+    <string name="memo_action_open_details">打开笔记详情</string>
     <string name="memo_action_archive">归档</string>
     <string name="memo_action_unarchive">取消归档</string>
     <string name="memo_action_pin">置顶</string>

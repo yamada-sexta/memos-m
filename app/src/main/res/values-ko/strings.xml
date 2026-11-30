@@ -35,6 +35,12 @@
     <string name="profile_app_settings">앱 설정</string>
     <string name="profile_app_settings_page_size">페이지 크기</string>
     <string name="profile_app_settings_page_size_hint">페이지당 항목 수</string>
+    <string name="memo_edit_gesture">편집 제스처</string>
+    <string name="memo_edit_gesture_none">없음</string>
+    <string name="memo_edit_gesture_single_tap">한 번 탭</string>
+    <string name="memo_edit_gesture_double_tap">두 번 탭</string>
+    <string name="memo_edit_gesture_long_press">길게 누르기</string>
+    <string name="memo_edit_gesture_save_error">편집 제스처를 저장할 수 없습니다. 다시 시도하세요.</string>
     <string name="profile_app_settings_link_previews">링크 미리보기</string>
     <string name="profile_app_settings_link_previews_description">독립된 웹페이지 링크를 미리보기 카드로 표시</string>
     <string name="profile_app_settings_header_scale">제목 크기</string>
@@ -89,6 +95,7 @@
     <string name="profile_shortcuts_help">필터 구문 도움말</string>
 
     <string name="memo_action_edit">편집</string>
+    <string name="memo_action_open_details">메모 상세 정보 열기</string>
     <string name="memo_action_archive">보관</string>
     <string name="memo_action_unarchive">보관 해제</string>
     <string name="memo_action_pin">고정</string>

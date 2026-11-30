@@ -65,6 +65,8 @@ data class Memo(
     @Transient val remoteName: String? = null,
 )
 
+internal fun Memo.isOwnedBy(userName: String?): Boolean = userName != null && creator == userName
+
 data class Attachment(
     val name: String? = null,
     @SerializedName("createTime", alternate = ["create_time"]) val createTime: Instant? = null,

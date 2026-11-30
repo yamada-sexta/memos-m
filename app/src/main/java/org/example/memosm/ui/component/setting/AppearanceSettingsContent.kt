@@ -10,7 +10,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,15 +23,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -183,14 +179,15 @@ internal fun AppearanceSettingsContent(
     when (dialog) {
         AppearanceDialog.MODE -> {
             var selected by rememberSaveable { mutableStateOf(appearance.themeMode) }
-            AppearancePreferenceDialog(
+            SettingsPreferenceDialog(
+                saveError = saveError,
                 title = stringResource(R.string.appearance_theme_mode),
                 onDismiss = { dialog = null },
                 onSave = { dataStore.saveThemeMode(selected) }
             ) {
                 Column(Modifier.selectableGroup()) {
                     listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM).forEach { mode ->
-                        ChoiceRow(selected = selected == mode, onClick = { selected = mode }) {
+                        SettingsChoiceRow(selected = selected == mode, onClick = { selected = mode }) {
                             Text(stringResource(mode.labelRes))
                         }
                     }
@@ -199,14 +196,15 @@ internal fun AppearanceSettingsContent(
         }
         AppearanceDialog.FONT -> {
             var selected by rememberSaveable { mutableStateOf(appearance.font) }
-            AppearancePreferenceDialog(
+            SettingsPreferenceDialog(
+                saveError = saveError,
                 title = stringResource(R.string.appearance_font),
                 onDismiss = { dialog = null },
                 onSave = { dataStore.saveFont(selected) }
             ) {
                 Column(Modifier.selectableGroup()) {
                     AppFont.entries.forEach { font ->
-                        ChoiceRow(selected = selected == font, onClick = { selected = font }) {
+                        SettingsChoiceRow(selected = selected == font, onClick = { selected = font }) {
                             Text(stringResource(font.labelRes), style = MaterialTheme.typography.bodyLarge.copy(fontFamily = font.fontFamily))
                         }
                     }
@@ -216,7 +214,8 @@ internal fun AppearanceSettingsContent(
         AppearanceDialog.COLOR -> {
             var selected by rememberSaveable { mutableStateOf(appearance.colorTheme) }
             var hue by rememberSaveable { mutableStateOf(appearance.customHue ?: wallpaperHue) }
-            AppearancePreferenceDialog(
+            SettingsPreferenceDialog(
+                saveError = saveError,
                 title = stringResource(R.string.appearance_choose_color),
                 onDismiss = { dialog = null },
                 onSave = { dataStore.saveColorTheme(selected, hue.takeIf { selected == ColorTheme.CUSTOM }) }
@@ -229,7 +228,7 @@ internal fun AppearanceSettingsContent(
                         val colors = remember(theme, hue, isDark, wallpaperColors) {
                             appearanceColorScheme(appearance.copy(colorTheme = theme, customHue = hue), wallpaperColors, isDark)
                         }
-                        ChoiceRow(selected = selected == theme, onClick = { selected = theme }) {
+                        SettingsChoiceRow(selected = selected == theme, onClick = { selected = theme }) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 PalettePreview(colors)
                                 Text(stringResource(theme.labelRes))
@@ -287,52 +286,6 @@ private fun PalettePreview(colors: ColorScheme) {
         drawRect(colors.secondaryContainer, topLeft = Offset(size.width / 2, 0f), size = Size(size.width / 2, size.height / 2))
         drawRect(colors.surface, topLeft = Offset(size.width / 2, size.height / 2), size = Size(size.width / 2, size.height / 2))
     }
-}
-
-@Composable
-private fun ChoiceRow(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Box(Modifier.weight(1f)) { label() }
-    }
-}
-
-@Composable
-private fun AppearancePreferenceDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    onSave: suspend () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(title) },
-        text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                content()
-                if (failed) Text(stringResource(R.string.appearance_save_error), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !saving, onClick = {
-                saving = true
-                scope.launch {
-                    try { onSave(); onDismiss() }
-                    catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { failed = true }
-                    finally { saving = false }
-                }
-            }) { Text(stringResource(R.string.common_save)) }
-        },
-        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-    )
 }
 
 private enum class AppearanceDialog { MODE, FONT, COLOR }

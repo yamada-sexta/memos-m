@@ -73,6 +73,7 @@ import org.example.memosm.R
 import org.example.memosm.model.Memo
 import org.example.memosm.model.MemoState
 import org.example.memosm.model.User
+import org.example.memosm.model.isOwnedBy
 import org.example.memosm.ui.MemoKey
 import org.example.memosm.ui.component.composer.ComposerMode
 import org.example.memosm.ui.component.composer.EditorRequest
@@ -440,7 +441,7 @@ fun MemoPreviewItem(
     val focusManager = LocalFocusManager.current
     val onEditMemo = LocalMemoEditor.current
     var showDelete by remember(memo.name) { mutableStateOf(false) }
-    val isOwner = memo.creator == uiState.session.currUser?.name
+    val isOwner = memo.isOwnedBy(uiState.session.currUser?.name)
     MemoItem(
         memo = memo,
         user = user,
@@ -458,7 +459,7 @@ fun MemoPreviewItem(
             onClick()
         },
         onEdit =
-            if (isOwner) {
+            if (isOwner && !memo.name.isNullOrBlank()) {
                 { onEditMemo(memo) }
             } else {
                 null
@@ -528,6 +529,7 @@ fun MemoPreviewItem(
                 null
             },
         maxHeight = 400.dp,
+        editGesture = uiState.appSettings.memoEditGesture,
         modifier = modifier.widthIn(max = 800.dp),
         onHashtagClick = onHashtagClick,
         headerScale = uiState.appSettings.headerScale,

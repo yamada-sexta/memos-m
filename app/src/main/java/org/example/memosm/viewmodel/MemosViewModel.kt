@@ -276,6 +276,7 @@ class MemosViewModel(
             if (BackupCoordinator.recoveryError.value == null) userDelegate.updateCurrentAccountInList()
             appSettingsDelegate.loadPageSize()
             appSettingsDelegate.loadHeaderScale()
+            appSettingsDelegate.loadMemoEditGesture()
             appSettingsDelegate.loadLinkPreviewEnabled()
             appSettingsDelegate.loadOfflineSettings()
             observeLifecycle()

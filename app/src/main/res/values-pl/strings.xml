@@ -36,6 +36,12 @@
     <string name="profile_app_settings">Ustawienia aplikacji</string>
     <string name="profile_app_settings_page_size">Liczba elementów na stronę</string>
     <string name="profile_app_settings_page_size_hint">Elementy na stronę</string>
+    <string name="memo_edit_gesture">Gest edycji</string>
+    <string name="memo_edit_gesture_none">Brak</string>
+    <string name="memo_edit_gesture_single_tap">Pojedyncze dotknięcie</string>
+    <string name="memo_edit_gesture_double_tap">Podwójne dotknięcie</string>
+    <string name="memo_edit_gesture_long_press">Długie naciśnięcie</string>
+    <string name="memo_edit_gesture_save_error">Nie udało się zapisać gestu edycji. Spróbuj ponownie.</string>
     <string name="profile_app_settings_link_previews">Podgląd linków</string>
     <string name="profile_app_settings_link_previews_description">Pokazuj karty podglądu dla samodzielnych linków do stron</string>
     <string name="profile_app_settings_header_scale">Rozmiar nagłówków</string>
@@ -89,6 +95,7 @@
     <string name="profile_credential_hint">Zmiany są zapisywane tylko lokalnie. Zachowaj ostrożność — nieprawidłowe dane logowania będą wymagały ponownego zalogowania.</string>
 
     <string name="memo_action_edit">Edytuj</string>
+    <string name="memo_action_open_details">Otwórz szczegóły notatki</string>
     <string name="memo_action_archive">Archiwizuj</string>
     <string name="memo_action_unarchive">Przywróć z archiwum</string>
     <string name="memo_action_pin">Przypnij</string>

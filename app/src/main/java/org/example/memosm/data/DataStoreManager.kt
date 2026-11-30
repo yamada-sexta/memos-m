@@ -17,6 +17,7 @@ import org.example.memosm.model.ThemeMode
 import org.example.memosm.model.ColorTheme
 import org.example.memosm.model.AppFont
 import org.example.memosm.model.Account
+import org.example.memosm.model.MemoEditGesture
 import org.example.memosm.model.User
 import org.example.memosm.model.toUserSnapshot
 
@@ -38,6 +39,7 @@ class DataStoreManager(
         const val DEFAULT_PAGE_SIZE = 10
         val HEADER_SCALE = androidx.datastore.preferences.core.floatPreferencesKey("header_scale")
         const val DEFAULT_HEADER_SCALE = 1.0f
+        private val MEMO_EDIT_GESTURE = stringPreferencesKey("memo_edit_gesture")
         val LINK_PREVIEW_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("link_preview_enabled")
         const val DEFAULT_LINK_PREVIEW_ENABLED = true
 
@@ -283,7 +285,14 @@ class DataStoreManager(
         }
     }
 
-    // --- Offline / pre-download settings ---
+    val memoEditGesture: Flow<MemoEditGesture> = dataStore.data.map { preferences ->
+        MemoEditGesture.entries.firstOrNull { it.name == preferences[MEMO_EDIT_GESTURE] }
+            ?: MemoEditGesture.NONE
+    }.distinctUntilChanged()
+
+    suspend fun saveMemoEditGesture(gesture: MemoEditGesture) {
+        editPreferences { it[MEMO_EDIT_GESTURE] = gesture.name }
+    }
 
     val linkPreviewEnabled: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[LINK_PREVIEW_ENABLED] ?: DEFAULT_LINK_PREVIEW_ENABLED
@@ -292,6 +301,8 @@ class DataStoreManager(
     suspend fun saveLinkPreviewEnabled(enabled: Boolean) {
         dataStore.edit { it[LINK_PREVIEW_ENABLED] = enabled }
     }
+
+    // --- Offline / pre-download settings ---
 
     val preDownloadText: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[PRE_DOWNLOAD_TEXT] ?: DEFAULT_PRE_DOWNLOAD_TEXT
@@ -465,7 +476,7 @@ class DataStoreManager(
 
     private val portableKeys: List<Preferences.Key<*>> get() = listOf(
         APPEARANCE_THEME_MODE, APPEARANCE_COLOR_THEME, APPEARANCE_CUSTOM_HUE, APPEARANCE_FONT,
-        PAGE_SIZE, HEADER_SCALE, LINK_PREVIEW_ENABLED, PRE_DOWNLOAD_TEXT, PRE_DOWNLOAD_ATTACHMENTS,
+        PAGE_SIZE, HEADER_SCALE, MEMO_EDIT_GESTURE, LINK_PREVIEW_ENABLED, PRE_DOWNLOAD_TEXT, PRE_DOWNLOAD_ATTACHMENTS,
         PRE_DOWNLOAD_WIFI_ONLY, PRE_DOWNLOAD_EXPLORE, ATTACHMENT_CACHE_MAX_MB, TEXT_CACHE_MAX_MB, THEME_CACHE_MAX_MB
     )
 
@@ -487,6 +498,7 @@ class DataStoreManager(
                 APPEARANCE_THEME_MODE.name -> org.example.memosm.model.ThemeMode.valueOf(value.asString)
                 APPEARANCE_COLOR_THEME.name -> org.example.memosm.model.ColorTheme.valueOf(value.asString)
                 APPEARANCE_FONT.name -> org.example.memosm.model.AppFont.valueOf(value.asString)
+                MEMO_EDIT_GESTURE.name -> MemoEditGesture.valueOf(value.asString)
                 APPEARANCE_CUSTOM_HUE.name, HEADER_SCALE.name -> require(value.asJsonPrimitive.isNumber && value.asFloat.isFinite())
                 PAGE_SIZE.name ->
                     require(value.asJsonPrimitive.isNumber && value.asBigDecimal.stripTrailingZeros().scale() <= 0 && value.asLong in 1..Int.MAX_VALUE.toLong())
@@ -508,7 +520,8 @@ class DataStoreManager(
                     prefs.remove(key)
                     val value = values.get(key.name) ?: return@forEach
                     when (key) {
-                        APPEARANCE_THEME_MODE, APPEARANCE_COLOR_THEME, APPEARANCE_FONT -> prefs[stringPreferencesKey(key.name)] = value.asString
+                        APPEARANCE_THEME_MODE, APPEARANCE_COLOR_THEME, APPEARANCE_FONT, MEMO_EDIT_GESTURE ->
+                            prefs[stringPreferencesKey(key.name)] = value.asString
                         APPEARANCE_CUSTOM_HUE, HEADER_SCALE -> prefs[androidx.datastore.preferences.core.floatPreferencesKey(key.name)] = value.asFloat
                         PAGE_SIZE, ATTACHMENT_CACHE_MAX_MB, TEXT_CACHE_MAX_MB, THEME_CACHE_MAX_MB -> prefs[intPreferencesKey(key.name)] = value.asInt
                         else -> prefs[androidx.datastore.preferences.core.booleanPreferencesKey(key.name)] = value.asBoolean

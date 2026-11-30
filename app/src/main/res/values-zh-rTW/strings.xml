@@ -35,6 +35,12 @@
     <string name="profile_app_settings">應用程式設定</string>
     <string name="profile_app_settings_page_size">分頁大小</string>
     <string name="profile_app_settings_page_size_hint">每頁項目數</string>
+    <string name="memo_edit_gesture">編輯手勢</string>
+    <string name="memo_edit_gesture_none">無</string>
+    <string name="memo_edit_gesture_single_tap">點一下</string>
+    <string name="memo_edit_gesture_double_tap">點兩下</string>
+    <string name="memo_edit_gesture_long_press">長按</string>
+    <string name="memo_edit_gesture_save_error">無法儲存編輯手勢，請再試一次。</string>
     <string name="profile_app_settings_link_previews">連結預覽</string>
     <string name="profile_app_settings_link_previews_description">為獨立的網頁連結顯示預覽卡片</string>
     <string name="profile_app_settings_header_scale">標題大小</string>
@@ -86,6 +92,7 @@
     <string name="profile_credential_hint">變更僅儲存在本地。請謹慎操作——無效的憑證將導致需要重新登入。</string>
 
     <string name="memo_action_edit">編輯</string>
+    <string name="memo_action_open_details">開啟筆記詳細資料</string>
     <string name="memo_action_archive">歸檔</string>
     <string name="memo_action_unarchive">取消歸檔</string>
     <string name="memo_action_pin">置頂</string>
