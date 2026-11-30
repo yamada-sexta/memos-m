@@ -1,6 +1,9 @@
 package org.example.memosm.ui
 
 import android.net.Uri
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -56,10 +59,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import org.example.memosm.R
 import org.example.memosm.api.resolveResourceUrl
@@ -100,6 +105,7 @@ enum class MainDestination(
 @Composable
 fun MainScreen(
     onLogout: () -> Unit,
+    onExit: () -> Unit,
     modifier: Modifier = Modifier,
     shareIntentData: ShareIntentData? = null,
     onShareIntentConsumed: () -> Unit = {},
@@ -130,6 +136,7 @@ fun MainScreen(
                 uiState,
                 destination,
                 onLogout,
+                onExit,
                 modifier,
                 shareIntentData,
                 onShareIntentConsumed,
@@ -146,6 +153,7 @@ private fun MainScreenContent(
     uiState: MemosUiState,
     destination: MutableState<MainDestination>,
     onLogout: () -> Unit,
+    onExit: () -> Unit,
     modifier: Modifier,
     shareIntentData: ShareIntentData?,
     onShareIntentConsumed: () -> Unit,
@@ -159,6 +167,40 @@ private fun MainScreenContent(
         if (!mapSupported && currentDestination == MainDestination.MAP) currentDestination = MainDestination.MEMOS
     }
     val feedPagerState = rememberPagerState(pageCount = { MemoFeed.entries.size })
+    val context = LocalContext.current
+    val exitConfirmation = remember { ExitConfirmation() }
+    val exitPrompt = remember(context) {
+        Toast.makeText(context, R.string.press_back_again_to_exit, Toast.LENGTH_SHORT)
+    }
+    fun clearExitConfirmation() {
+        exitConfirmation.reset()
+        exitPrompt.cancel()
+    }
+    fun showMemos() {
+        currentDestination = MainDestination.MEMOS
+        if (feedPagerState.currentPage != MemoFeed.MEMOS.ordinal) {
+            feedPagerState.requestScrollToPage(MemoFeed.MEMOS.ordinal)
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        onPauseOrDispose { clearExitConfirmation() }
+    }
+    DisposableEffect(currentDestination, feedPagerState.currentPage) {
+        onDispose { clearExitConfirmation() }
+    }
+    BackHandler {
+        when {
+            currentDestination != MainDestination.MEMOS || feedPagerState.currentPage != MemoFeed.MEMOS.ordinal -> {
+                clearExitConfirmation()
+                showMemos()
+            }
+            exitConfirmation.onBack(SystemClock.elapsedRealtime()) -> {
+                clearExitConfirmation()
+                onExit()
+            }
+            else -> exitPrompt.show()
+        }
+    }
     var lastTapTime by remember { mutableLongStateOf(0L) }
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -429,6 +471,7 @@ private fun MainScreenContent(
                                         viewModel = viewModel,
                                         onLogout = onLogout,
                                         onAddAccount = { isAddingAccount = true },
+                                        onReturnFromSettings = ::showMemos,
                                         onToggleNavBar = toggleNavBar,
                                         isNavBarVisible = isNavBarVisible,
                                     )

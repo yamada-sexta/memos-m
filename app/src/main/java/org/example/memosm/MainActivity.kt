@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else if (activeAccount != null) {
                                 MainScreen(
+                                    onExit = ::finish,
                                     onLogout = {
                                         scope.launch {
                                             viewModel.userDelegate.removeAccount(activeAccount)

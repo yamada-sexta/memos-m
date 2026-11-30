@@ -9,6 +9,7 @@
     <string name="login_button">登入</string>
 
     <string name="nav_memos">筆記</string>
+    <string name="press_back_again_to_exit">再按一次返回鍵退出</string>
     <string name="nav_explore">探索</string>
     <string name="nav_attachments">資源</string>
     <string name="nav_profile">我的</string>

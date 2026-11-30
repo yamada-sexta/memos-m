@@ -1,0 +1,56 @@
+name: Android validation
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: android-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/android-build
+      - name: Run Android unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+  release-apks:
+    name: Package ${{ matrix.variant }} APKs
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: canary
+            task: assembleCanary
+            asset-prefix: memos-latest
+          - variant: insider
+            task: assembleInsider
+            asset-prefix: memos-insider
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/android-build
+      - name: Build minified APKs with a CI-only key
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/validation.keystore
+          KEYSTORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+          BUILD_TASK: ${{ matrix.task }}
+        run: |
+          keytool -genkeypair -storetype JKS -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" -dname "CN=Android CI" -keyalg RSA -keysize 2048
+          ./gradlew ":app:$BUILD_TASK" -PabiSplits=true
+      - name: Verify and stage APKs
+        env:
+          VARIANT: ${{ matrix.variant }}
+          ASSET_PREFIX: ${{ matrix.asset-prefix }}
+        run: python3 .github/actions/android-build/package-apks.py "$VARIANT" "$ASSET_PREFIX"

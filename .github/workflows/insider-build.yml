@@ -12,65 +12,45 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/android-build
 
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          java-version: "21"
-          distribution: "temurin"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-37.1
-
-      - name: Cache Android SDK
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.android
-            $ANDROID_HOME
-          key: android-sdk-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: wrapper
-          cache-read-only: false
-          cache-encryption-key: ${{ secrets.GRADLE_CACHE_KEY }}
-
-      - name: Decode Keystore
-        run: |
-          echo "${{ secrets.KEYSTORE }}" | base64 --decode > app/release.keystore
-
-      - name: Test and build Insider APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleInsider
+      - name: Test and build signed Insider APKs
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/app/release.keystore
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-
-      - name: Prepare APK for Upload
         run: |
-          APK_FILE=$(find app/build/outputs/apk/insider -name "*.apk" ! -name "*-unsigned.apk" | head -n 1)
-          if [ -z "$APK_FILE" ]; then echo "No signed APK found!"; exit 1; fi
-          cp "$APK_FILE" "memos-insider.apk"
-          echo "APK_PATH=memos-insider.apk" >> $GITHUB_ENV
+          printf '%s' "$KEYSTORE" | base64 --decode > "$KEYSTORE_PATH"
+          ./gradlew :app:testDebugUnitTest :app:assembleInsider -PabiSplits=true
 
-      - name: Create/Update Release
+      - name: Verify and stage APKs
+        run: python3 .github/actions/android-build/package-apks.py insider memos-insider
+
+      - name: Publish Insider build
         uses: softprops/action-gh-release@v2
         with:
-          name: "Insider Build ${{ github.ref_name }}"
+          name: Insider Build ${{ github.ref_name }}
           body: |
-            **Insider Build**
             Version: ${{ github.ref_name }}
             Commit: ${{ github.sha }}
-          files: ${{ env.APK_PATH }}
+
+            Download the APK for your device ABI, or choose the universal APK if you are unsure.
+            Use the included R8 mapping to retrace crashes from this build.
+          files: release-assets/*
+          fail_on_unmatched_files: true
           prerelease: true
+
+      - name: Remove the legacy APK when rebuilding an existing tag
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if grep -Fxq 'memos-insider.apk' <<< "$assets"; then
+            gh release delete-asset "$TAG" memos-insider.apk --yes
+          fi

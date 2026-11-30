@@ -56,6 +56,15 @@ the app during authentication, start sign-in again.
 
 ## Downloads
 
+Canary and Insider releases offer `arm64-v8a` (most phones), `armeabi-v7a`
+(older 32-bit devices), `x86`, and `x86_64` APKs. Choose the `universal` APK
+if you are unsure which ABI your device uses. Each release includes an R8
+mapping file for retracing crash reports. Canary mappings are also archived
+by commit in GitHub Actions for 90 days.
+
+Gradle builds one APK with all supported ABIs by default. Pass
+`-PabiSplits=true` to produce per-ABI APKs alongside the universal APK.
+
 ### Stable Build
 
 > MemosM is still under active development, so there is no stable build for now.

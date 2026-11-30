@@ -6,7 +6,7 @@ val gitShortHash: Provider<String> = providers.exec {
 }.standardOutput.asText.map { it.trim() }
 
 val gitTag: Provider<String> = providers.exec {
-    commandLine("git", "describe", "--tags", "--abbrev=0")
+    commandLine("git", "describe", "--tags", "--match", "v*.i", "--abbrev=0")
 }.standardOutput.asText.map { it.trim() }
 
 plugins {
@@ -44,6 +44,10 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    if (providers.gradleProperty("minifiedSnapshotTests").orNull.toBoolean()) {
+        testBuildType = "canary"
+    }
+
     signingConfigs {
         create("release") {
             val keystorePath = providers.environmentVariable("KEYSTORE_PATH")
@@ -62,41 +66,48 @@ android {
             manifestPlaceholders["appLabel"] = "MemosM (Debug)"
         }
         create("canary") {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
             applicationIdSuffix = ".canary"
 
             val timestamp = SimpleDateFormat("yyyyMMddHHmm").format(Date())
             versionNameSuffix = "-canary-$timestamp-${gitShortHash.get()}"
 
             manifestPlaceholders["appLabel"] = "MemosM"
-            signingConfig = signingConfigs.getByName("release")
         }
         create("insider") {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
             applicationIdSuffix = ".insider"
-
-            // Tag format is likely v1.1.1, so we strip the 'v' prefix
-            // versionName assignment moved to applicationVariants.all block below
             versionNameSuffix = "-insider"
-
             manifestPlaceholders["appLabel"] = "MemosM (Insider)"
-            signingConfig = signingConfigs.getByName("release")
         }
         release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            )
-            signingConfig = signingConfigs.getByName("release")
             manifestPlaceholders["appLabel"] = "MemosM"
+        }
+        listOf("canary", "insider", "release").forEach { channel ->
+            named(channel) {
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("abiSplits").orNull.toBoolean()
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    androidResources {
+        // Only the UI languages this project maintains; drops library translations.
+        localeFilters += listOf("en", "de", "ja", "ko", "pl", "zh-rCN", "zh-rTW")
+    }
+
+    packaging {
+        jniLibs {
+            // Compress native libraries in the APK so Android extracts them during installation.
+            useLegacyPackaging = true
         }
     }
     compileOptions {

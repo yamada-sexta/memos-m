@@ -10,6 +10,7 @@
     <string name="login_button">Zaloguj się</string>
 
     <string name="nav_memos">Notatki</string>
+    <string name="press_back_again_to_exit">Naciśnij ponownie Wstecz, aby wyjść</string>
     <string name="nav_explore">Odkryj</string>
     <string name="nav_attachments">Załączniki</string>
     <string name="nav_profile">Profil</string>

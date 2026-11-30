@@ -11,6 +11,7 @@
     <string name="login_button">Login</string>
 
     <string name="nav_memos">Memos</string>
+    <string name="press_back_again_to_exit">Press Back again to exit</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_attachments">Attachments</string>
     <string name="nav_profile">Profile</string>

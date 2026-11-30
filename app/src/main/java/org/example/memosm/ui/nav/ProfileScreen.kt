@@ -82,6 +82,7 @@ fun ProfileScreen(
     viewModel: MemosViewModel,
     onLogout: () -> Unit,
     onAddAccount: () -> Unit,
+    onReturnFromSettings: () -> Unit,
     onToggleNavBar: ((Boolean) -> Unit)? = null,
     isNavBarVisible: Boolean = true,
 ) {
@@ -97,6 +98,7 @@ fun ProfileScreen(
     val settings =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.refreshAfterProfileDetails()
+            onReturnFromSettings()
         }
     val editProfile =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
