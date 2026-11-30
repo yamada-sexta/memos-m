@@ -3,8 +3,10 @@ name: Android validation
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: ["ci/**"]
+
+concurrency:
+  group: android-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
