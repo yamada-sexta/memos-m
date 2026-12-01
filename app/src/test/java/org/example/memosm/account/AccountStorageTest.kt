@@ -18,6 +18,50 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
 class AccountStorageTest {
+    @Test fun `pre-shrinking account keeps its credentials and offline identity`() = runTest {
+        val json = """[{"hostUrl":"https://memos.example/","accessToken":"saved-token","id":"old-id",
+            "isActive":true,"user":{"name":"users/1","username":"sam"}}]"""
+        val manager = DataStoreManager(MemoryPreferences(preferencesOf(DataStoreManager.ACCOUNTS_JSON to json)))
+
+        val account = manager.account.first()!!
+        assertEquals("old-id", account.id)
+        assertEquals("https://memos.example/", account.hostUrl)
+        assertEquals("saved-token", account.accessToken)
+        assertEquals("users/1", account.user?.name)
+    }
+
+    @Test fun `accounts written by v0.0.15 use their original IDs and are saved under stable keys`() = runTest {
+        val json = """[{"a":"https://memos.example/","b":"saved-token","c":"sam","h":true,"i":"saved-id","j":42,
+            "k":{"a":"users/1","c":"sam","e":"Sam"}}]"""
+        val store = MemoryPreferences(preferencesOf(DataStoreManager.ACCOUNTS_JSON to json))
+        val manager = DataStoreManager(store)
+
+        val account = manager.account.first()!!
+        assertEquals("saved-id", account.id)
+        assertEquals("https://memos.example/", account.hostUrl)
+        assertEquals("saved-token", account.accessToken)
+        assertEquals("users/1", account.user?.name)
+        assertEquals("Sam", account.user?.displayName)
+        assertEquals(listOf(account), manager.getAccounts())
+
+        manager.updateAccountLastUsed(account.id, 43L)
+        val savedJson = store.data.first()[DataStoreManager.ACCOUNTS_JSON]!!
+        assertTrue(savedJson.contains("\"hostUrl\":\"https://memos.example/\""))
+        assertTrue(savedJson.contains("\"accessToken\":\"saved-token\""))
+        assertEquals(43L, manager.account.first()?.lastUsed)
+    }
+
+    @Test fun `a v0.0.15 account with erased credentials allows signing in again`() = runTest {
+        val json = """[{"a":"","b":"","h":true,"i":"empty-account","j":0}]"""
+        val manager = DataStoreManager(MemoryPreferences(preferencesOf(DataStoreManager.ACCOUNTS_JSON to json)))
+
+        assertNull(manager.account.first())
+        assertTrue(manager.getAccounts().isEmpty())
+        manager.addAccount("https://memos.example/", "new-token")
+        assertEquals("new-token", manager.account.first()?.accessToken)
+        assertEquals(1, manager.getAccounts().size)
+    }
+
     @Test fun `legacy global cursor is ignored and new cursors are independent`() = runTest {
         val manager = DataStoreManager(MemoryPreferences(preferencesOf(longPreferencesKey("text_sync_cursor") to 123L)))
         assertEquals(0L, manager.textSyncCursor("A").first())

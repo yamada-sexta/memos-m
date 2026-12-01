@@ -13,6 +13,52 @@ ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 OUTPUT_DIR = Path("app/build/outputs")
 ASSET_DIR = Path("release-assets")
 
+# These Gson fields back password login, token login, and saved accounts.
+JSON_FIELDS = {
+    "api/CurrentSessionResponseV0353": {"user"},
+    "api/SignInResponseV0353": {"accessToken", "user"},
+    "api/UserV0353": {"name", "username"},
+    "model/Account": {"accessToken", "hostUrl", "id", "isActive", "user"},
+    "model/CreatePersonalAccessTokenRequest": {"description", "parent"},
+    "model/CreatePersonalAccessTokenResponse": {"token"},
+    "model/InstanceProfile": {"version"},
+    "model/ListMemosResponse": {"memos", "nextPageToken"},
+    "model/Memo": {"content", "name"},
+    "model/PasswordCredentials": {"password", "username"},
+    "model/SignInRequest": {"passwordCredentials", "ssoCredentials"},
+    "model/UserSnapshot": {"displayName", "name", "username"},
+}
+
+
+def verify_json_fields(dexdump, apk):
+    remaining = {f"Lorg/example/memosm/{name};": set(fields) for name, fields in JSON_FIELDS.items()}
+    fields = None
+    in_instance_fields = False
+    # DEX uses modified UTF-8. Only ASCII descriptors and field names matter here.
+    with subprocess.Popen(
+        [str(dexdump), "-n", str(apk)], stdout=subprocess.PIPE, encoding="utf-8", errors="replace"
+    ) as process:
+        for line in process.stdout:
+            if line.startswith("  Class descriptor"):
+                descriptor = line.partition(":")[2].strip().strip("'")
+                fields = remaining.get(descriptor)
+                in_instance_fields = False
+            elif fields is not None:
+                if line.startswith("  Instance fields"):
+                    in_instance_fields = True
+                elif line.startswith("  Direct methods"):
+                    in_instance_fields = False
+                elif in_instance_fields and line.startswith("      name"):
+                    fields.discard(line.partition(":")[2].strip().strip("'"))
+
+        if process.wait() != 0:
+            raise RuntimeError(f"dexdump failed for {apk.name}")
+
+    missing = [f"{descriptor}: {', '.join(sorted(fields))}" for descriptor, fields in remaining.items() if fields]
+    if missing:
+        raise ValueError("Missing Gson field names in minified APK:\n" + "\n".join(missing))
+    print(f"Verified Gson field names in {apk.name}")
+
 
 def package(variant, prefix):
     apk_dir = OUTPUT_DIR / "apk" / variant
@@ -43,6 +89,8 @@ def package(variant, prefix):
     mapping = OUTPUT_DIR / "mapping" / variant / "mapping.txt"
     if mapping.stat().st_size == 0:
         raise ValueError(f"R8 mapping is empty: {mapping}")
+
+    verify_json_fields(apksigner.with_name("dexdump"), apks["universal"])
 
     ASSET_DIR.mkdir()
     for abi, apk in apks.items():

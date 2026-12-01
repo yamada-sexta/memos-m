@@ -68,6 +68,7 @@ import org.example.memosm.api.SsoFailure
 import org.example.memosm.api.SsoTransaction
 import org.example.memosm.api.loginAndCreateToken
 import org.example.memosm.api.normalizeLoginServerUrl
+import org.example.memosm.api.requireCurrentUserName
 import org.example.memosm.model.Account
 import org.example.memosm.model.IdentityProvider
 import org.example.memosm.ui.setup.SsoLoginActivity
@@ -307,7 +308,7 @@ fun LoginContent(
                     val authApi = MemosApiFactory.create(baseUrl, authClient)
 
                     try {
-                        authApi.getCurrentSession()
+                        requireCurrentUserName(authApi)
                         onLoginSuccess(baseUrl, trimmedToken)
                     } catch (e: Exception) {
                         Log.e("MemosLogin", "Token verification failed", e)

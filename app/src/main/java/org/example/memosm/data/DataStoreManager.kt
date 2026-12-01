@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -26,6 +25,7 @@ class DataStoreManager(
 ) {
 
     private val gson = Gson()
+    private val storedAccounts = StoredAccounts(gson)
 
     companion object {
         val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
@@ -70,19 +70,7 @@ class DataStoreManager(
     val accounts: Flow<List<Account>> = dataStore.data
         .map { it[ACCOUNTS_JSON] }
         .distinctUntilChanged()
-        .map { json ->
-            if (json.isNullOrEmpty()) {
-                emptyList()
-            } else {
-                val type = object : TypeToken<List<Account>>() {}.type
-                try {
-                    val list: List<Account> = gson.fromJson(json, type)
-                    list
-                } catch (e: Exception) {
-                    emptyList()
-                }
-            }
-        }
+        .map(storedAccounts::decode)
 
     val account: Flow<Account?> = accounts.map { list ->
         list.find { it.isActive }
@@ -114,12 +102,7 @@ class DataStoreManager(
             return emptyList()
         }
 
-        val type = object : TypeToken<List<Account>>() {}.type
-        val list: List<Account> = try {
-            gson.fromJson(json, type)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        val list = storedAccounts.decode(json)
 
         var needsSave = false
         val sanitized = list.map { account ->
@@ -153,10 +136,7 @@ class DataStoreManager(
 
     private suspend fun mutateAccounts(completeSetup: Boolean = false, transform: (List<Account>) -> List<Account>) {
         editPreferences { preferences ->
-            val type = object : TypeToken<List<Account>>() {}.type
-            val current: List<Account> = preferences[ACCOUNTS_JSON]?.let {
-                gson.fromJson(it, type)
-            } ?: emptyList()
+            val current = storedAccounts.decode(preferences[ACCOUNTS_JSON])
             val updated = transform(current)
             preferences[ACCOUNTS_JSON] = gson.toJson(updated)
             if (completeSetup) preferences[SETUP_COMPLETED] = true
@@ -531,8 +511,7 @@ class DataStoreManager(
                 }
             }
             if (org.example.memosm.data.backup.BackupCategory.ACCOUNTS in categories) {
-                val type = object : TypeToken<List<Account>>() {}.type
-                val current: List<Account> = prefs[ACCOUNTS_JSON]?.let { gson.fromJson(it, type) } ?: emptyList()
+                val current = storedAccounts.decode(prefs[ACCOUNTS_JSON])
                 val restored = manifest.accounts.mapNotNull { it.account }
                 val replacements = restored.associateBy { it.id }
                 val combined = current.map { replacements[it.id] ?: it } + restored.filter { account -> current.none { it.id == account.id } }
