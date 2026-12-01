@@ -139,8 +139,8 @@ fun UserV0280.normalized(): UserV0280 = copy(
     token = token.nullIfBlank()
 )
 
-data class GetCurrentUserResponseDtoV0280(val user: UserV0280) {
-    fun toModel(): CurrentSessionResponse = CurrentSessionResponse(user = user.normalized())
+data class GetCurrentUserResponseDtoV0280(val user: UserV0280?) {
+    fun toModel(): CurrentSessionResponse = CurrentSessionResponse(user = user?.normalized())
 }
 
 data class SignInResponseDtoV0280(

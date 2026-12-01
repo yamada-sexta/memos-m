@@ -68,7 +68,7 @@ data class UserV0270(
     override val token: String? = null
 ) : User
 
-data class GetCurrentUserResponseDtoV0270(val user: UserV0270) {
+data class GetCurrentUserResponseDtoV0270(val user: UserV0270?) {
     fun toModel(): CurrentSessionResponse = CurrentSessionResponse(user = user)
 }
 

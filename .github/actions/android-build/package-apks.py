@@ -16,6 +16,9 @@ ASSET_DIR = Path("release-assets")
 # These Gson fields back password login, token login, and saved accounts.
 JSON_FIELDS = {
     "api/CurrentSessionResponseV0353": {"user"},
+    "api/GetCurrentUserResponseDtoV0280": {"user"},
+    "api/SignInResponseDtoV0280": {"accessToken", "user"},
+    "api/UserV0280": {"name", "username"},
     "api/SignInResponseV0353": {"accessToken", "user"},
     "api/UserV0353": {"name", "username"},
     "model/Account": {"accessToken", "hostUrl", "id", "isActive", "user"},
