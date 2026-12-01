@@ -30,7 +30,7 @@ class AccountStorageTest {
         assertEquals("users/1", account.user?.name)
     }
 
-    @Test fun `accounts written by v0.0.15 use their original IDs and are saved under stable keys`() = runTest {
+    @Test fun `accounts written by the affected release use their original IDs and are saved under stable keys`() = runTest {
         val json = """[{"a":"https://memos.example/","b":"saved-token","c":"sam","h":true,"i":"saved-id","j":42,
             "k":{"a":"users/1","c":"sam","e":"Sam"}}]"""
         val store = MemoryPreferences(preferencesOf(DataStoreManager.ACCOUNTS_JSON to json))
@@ -51,7 +51,7 @@ class AccountStorageTest {
         assertEquals(43L, manager.account.first()?.lastUsed)
     }
 
-    @Test fun `a v0.0.15 account with erased credentials allows signing in again`() = runTest {
+    @Test fun `an account with erased credentials allows signing in again`() = runTest {
         val json = """[{"a":"","b":"","h":true,"i":"empty-account","j":0}]"""
         val manager = DataStoreManager(MemoryPreferences(preferencesOf(DataStoreManager.ACCOUNTS_JSON to json)))
 

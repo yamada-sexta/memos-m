@@ -79,7 +79,7 @@ class SsoApiTest {
         assertTrue(paths.indexOf("/notes/api/v1/auth/me") < paths.indexOf("/notes/api/v1/users/1/personalAccessTokens"))
     }
 
-    @Test fun `token login requires a known user on Memos 0 31`() = runBlocking {
+    @Test fun `token login rejects sessions without a known user`() = runBlocking {
         assertEquals("users/1", requireCurrentUserName(api("0.31.0") {}))
         val missingUser = api("0.31.0", userBody = "{}") {}
         try {
