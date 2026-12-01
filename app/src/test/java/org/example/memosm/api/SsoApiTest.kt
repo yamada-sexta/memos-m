@@ -79,6 +79,15 @@ class SsoApiTest {
         assertTrue(paths.indexOf("/notes/api/v1/auth/me") < paths.indexOf("/notes/api/v1/users/1/personalAccessTokens"))
     }
 
+    @Test fun `token login rejects sessions without a known user`() = runBlocking {
+        assertEquals("users/1", requireCurrentUserName(api("0.31.0") {}))
+        val missingUser = api("0.31.0", userBody = "{}") {}
+        try {
+            requireCurrentUserName(missingUser)
+            fail("Expected an unidentified session to be rejected")
+        } catch (_: IllegalStateException) { }
+    }
+
     @Test fun `unverifiable user never creates a personal token`() = runBlocking {
         val paths = mutableListOf<String>()
         val api = api("26.10", paths = paths, userBody = "{\"user\":{}}") {}

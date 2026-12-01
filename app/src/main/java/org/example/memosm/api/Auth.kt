@@ -29,8 +29,7 @@ internal suspend fun createTokenFromSession(baseUrl: String, accessToken: String
 }
 
 internal suspend fun createTokenForCurrentUser(api: MemosApi): String {
-    val userName = api.getCurrentSession().user?.name
-    check(!userName.isNullOrBlank()) { "Unable to verify the signed-in user" }
+    val userName = requireCurrentUserName(api)
     val result = api.createPersonalAccessToken(
         userName, CreatePersonalAccessTokenRequest(
             parent = userName, description = "MemosM${System.currentTimeMillis()}"
@@ -38,4 +37,10 @@ internal suspend fun createTokenForCurrentUser(api: MemosApi): String {
     )
     check(result.token.isNotBlank()) { "Server returned no personal access token" }
     return result.token
+}
+
+internal suspend fun requireCurrentUserName(api: MemosApi): String {
+    val name = api.getCurrentSession().user?.name
+    check(!name.isNullOrBlank()) { "Unable to verify the signed-in user" }
+    return name
 }

@@ -1,19 +1,20 @@
 # Gson reads these fields by their JSON names. Preserve their no-arg
 # constructors where present so Gson can still apply Kotlin defaults.
+# allowobfuscation on these rules would rename both classes and JSON fields.
 # Retrofit and Gson supply consumer rules for annotations and generic signatures.
--keep,allowobfuscation class org.example.memosm.model.** {
+-keep class org.example.memosm.model.** {
     !static !transient <fields>;
     <init>();
 }
--keep,allowobfuscation class org.example.memosm.api.*V0*,org.example.memosm.api.*CredentialsUnversioned,org.example.memosm.api.SignInRequestUnversioned,org.example.memosm.api.NominatimResponse,org.example.memosm.api.Address {
+-keep class org.example.memosm.api.*V0*,org.example.memosm.api.*CredentialsUnversioned,org.example.memosm.api.SignInRequestUnversioned,org.example.memosm.api.NominatimResponse,org.example.memosm.api.Address {
     !static !transient <fields>;
     <init>();
 }
--keep,allowobfuscation class org.example.memosm.data.offline.*SnapshotData,org.example.memosm.data.cache.CachedMemo,org.example.memosm.data.backup.BackupManifest,org.example.memosm.data.backup.BackupAccountData,org.example.memosm.data.backup.BackupIdentity,org.example.memosm.data.backup.BackupMemo,org.example.memosm.data.backup.BackupMedia,org.example.memosm.data.sync.PendingOp,org.example.memosm.data.sync.ReactionOpPayload {
+-keep class org.example.memosm.data.offline.*SnapshotData,org.example.memosm.data.cache.CachedMemo,org.example.memosm.data.backup.BackupManifest,org.example.memosm.data.backup.BackupAccountData,org.example.memosm.data.backup.BackupIdentity,org.example.memosm.data.backup.BackupMemo,org.example.memosm.data.backup.BackupMedia,org.example.memosm.data.sync.PendingOp,org.example.memosm.data.sync.ReactionOpPayload {
     !static !transient <fields>;
     <init>();
 }
--keep,allowobfuscation class org.example.memosm.ui.component.composer.EditorRequest,org.example.memosm.ui.component.composer.EditorSnapshot,org.example.memosm.ui.component.composer.EditorAttachment,org.example.memosm.ui.component.composer.StoredEditorSession {
+-keep class org.example.memosm.ui.component.composer.EditorRequest,org.example.memosm.ui.component.composer.EditorSnapshot,org.example.memosm.ui.component.composer.EditorAttachment,org.example.memosm.ui.component.composer.StoredEditorSession {
     !static !transient <fields>;
     <init>();
 }
